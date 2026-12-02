@@ -23,8 +23,9 @@ An open-source Linux app for the **Nollie 16CH RGB** controller (now on firmware
 - HID interfaces: **if0** = vendor page `0xFF00`, 1024 B OUT + **1024 B IN**, no report IDs (hidapi: write
   `0x00` + 1024 B). This is the protocol interface. **if1** = boot keyboard (usage 1/6, 8 B IN), purpose unknown;
   ignore it. Pick if0 by `interface_number == 0`.
-- Device access: `packaging/70-opennollie.rules`, installed to `/etc/udev/rules.d/` (2026-12-03). OpenRGB is no longer
-  installed, so its `60-openrgb.rules` doesn't grant access any more.
+- **Installed as the Arch package `opennollie-git`** (2026-12-03, r54.ga7481ab), not from this checkout: code changes
+  reach the installed app only after a rebuild + reinstall. Service disabled and tray autostart off (as the user had
+  them). Device access: the package's `70-opennollie.rules` (OpenRGB is no longer installed).
 - Python libs come from pacman (`python-hidapi`, `pyside6`), no venv. Python 3.11 for RE is at
   `~/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/bin/python3.11`.
 - Windows VM `win10` (libvirt, `qemu:///system`, user is in the `libvirt` group) has NollieRGB 2.3.0. Its persistent
@@ -179,7 +180,7 @@ The app is **done** when every item below is checked. Keep this list current; it
 - [x] README: install, GUI pages, tray, CLI, profile format, save-to-device, limits, troubleshooting, development
 - [x] Arch PKGBUILD (`packaging/PKGBUILD` + `opennollie.install`): `makepkg` builds (2026-10-11, from the local repo),
       check() runs the 65 tests, the package has all modules/examples/unit/udev/desktop files, and the packaged CLI
-      runs. Not installed (the user install from tools/install-user.sh stays)
+      runs. Installed 2026-12-03 from GitHub, replacing the user install
 
 **Known limits (not to-dos):** GPU smooths per-LED patterns (its own controller reads 6 values); a stored setup is
 either built-in canvases or one animation; no LED auto-detect or power test on 16CH firmware.
@@ -279,6 +280,10 @@ project; the items below are for another day.
 - What exactly is mode SL (2)? It's seen for ~2–3 s after an FSEQ upload/stop; PLAY is ignored then.
 
 ## Findings log
+- 2026-12-03: **Switched from the user install to the package** (user request; settings must survive). Settings files
+  checksummed before/after and the controller's settings backup compared: identical. Gotcha: the package's
+  `/etc/xdg/autostart/opennollie-tray.desktop` turns the tray on at login, and `install-user.sh --remove` deletes the
+  user's override, so an "off" setting has to be written again afterwards (`autostart.set_tray(False)`).
 - 2026-12-03: **App didn't open after the project moved** from `~/Projects` to `/media/Storage/Coding Projects`:
   the user-install launchers and the service file had the old `PYTHONPATH`. Repointed by hand (service left disabled, as
   found). Device access was also missing: no rule covered `16d5:2a16` (OpenRGB not installed any more), so the user
