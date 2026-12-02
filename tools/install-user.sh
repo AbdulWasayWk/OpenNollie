@@ -43,7 +43,7 @@ Description=OpenNollie: Nollie 16CH RGB controller daemon (from $REPO)
 
 [Service]
 Type=simple
-Environment=PYTHONPATH=$REPO
+Environment="PYTHONPATH=$REPO"
 ExecStart=/usr/bin/python3 -m opennollie.daemon
 Restart=on-failure
 RestartSec=2

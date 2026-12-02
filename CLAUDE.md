@@ -23,7 +23,8 @@ An open-source Linux app for the **Nollie 16CH RGB** controller (now on firmware
 - HID interfaces: **if0** = vendor page `0xFF00`, 1024 B OUT + **1024 B IN**, no report IDs (hidapi: write
   `0x00` + 1024 B). This is the protocol interface. **if1** = boot keyboard (usage 1/6, 8 B IN), purpose unknown;
   ignore it. Pick if0 by `interface_number == 0`.
-- OpenRGB's `60-openrgb.rules` already grants `uaccess` for `16d5:2a16`. Ours: `packaging/70-opennollie.rules`.
+- Device access: `packaging/70-opennollie.rules`, installed to `/etc/udev/rules.d/` (2026-12-03). OpenRGB is no longer
+  installed, so its `60-openrgb.rules` doesn't grant access any more.
 - Python libs come from pacman (`python-hidapi`, `pyside6`), no venv. Python 3.11 for RE is at
   `~/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/bin/python3.11`.
 - Windows VM `win10` (libvirt, `qemu:///system`, user is in the `libvirt` group) has NollieRGB 2.3.0. Its persistent
@@ -278,6 +279,12 @@ project; the items below are for another day.
 - What exactly is mode SL (2)? It's seen for ~2–3 s after an FSEQ upload/stop; PLAY is ignored then.
 
 ## Findings log
+- 2026-12-03: **App didn't open after the project moved** from `~/Projects` to `/media/Storage/Coding Projects`:
+  the user-install launchers and the service file had the old `PYTHONPATH`. Repointed by hand (service left disabled, as
+  found). Device access was also missing: no rule covered `16d5:2a16` (OpenRGB not installed any more), so the user
+  installed ours; `opennollie info` works over USB. **Installer bug fixed:** `tools/install-user.sh` wrote
+  `Environment=PYTHONPATH=$REPO` unquoted, so systemd ignored everything after a space in the path; now quoted
+  (checked in a throwaway home with systemctl stubbed). (source: journal + installer test + hw read)
 - 2026-10-11: **Our udev rule only listed the legacy-firmware ID `3061:4716`**, so on a machine without OpenRGB the
   package wouldn't have granted access to the fw 2.3.0 controller (`16d5:2a16`); here OpenRGB's 60-openrgb.rules did.
   Fixed (rule lists `16d5:2a16`; `udevadm verify` passes). The user install script adds no rule (needs root): README
